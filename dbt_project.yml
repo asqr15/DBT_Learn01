@@ -19,8 +19,18 @@ clean-targets:
 models:
   dbt_learn01:
     L2_STAGING:
-      +materialized: view
+      +materialized: table
       +schema: L2_STAGING
     L3_CURATED:
-      +materialized: table
+      +materialized: view
       +schema: L3_CURATED
+
+
+on-run-end:
+  - >
+    {% if execute %}
+      UPDATE SLEEKMART_OMS.L1_LANDING.AUDIT_LOG
+      SET STATUS = 'FAILED', LOGGED_AT = CURRENT_TIMESTAMP()
+      WHERE RUN_ID = '{{ invocation_id }}'
+        AND STATUS = 'RUNNING';
+    {% endif %}
