@@ -1,0 +1,256 @@
+version: 2
+
+sources:
+  - name: landing
+    description: Raw operational data for SleekMart, loaded as-is into L1_LANDING. dbt only reads from here.
+    schema: L1_LANDING
+    quoting:
+      database: false
+      schema: false
+      identifier: false
+
+    tables:
+
+      - name: customers
+        description: One row per customer.
+        columns:
+          - name: customerid
+            description: Customer ID (text), primary key.
+            data_tests: [unique, not_null]
+          - name: firstname
+            data_tests: [not_null]
+          - name: lastname
+            data_tests: [not_null]
+          - name: email
+            description: Customer email address.
+            data_tests: [unique, not_null]
+          - name: phone
+            description: Raw phone, in mixed formats. Clean it in staging.
+          - name: address
+          - name: city
+          - name: state
+            description: Two-letter US state code.
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['TX', 'IL', 'AZ', 'NY', 'CA']
+          - name: zipcode
+          - name: updated_at
+            data_tests: [not_null]
+
+      - name: dates
+        description: Calendar table, one row per day of 2025.
+        columns:
+          - name: date
+            description: Calendar date, primary key.
+            data_tests: [unique, not_null]
+          - name: day
+          - name: month
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                    quote: false
+          - name: year
+          - name: quarter
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [1, 2, 3, 4]
+                    quote: false
+          - name: dayofweek
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+          - name: weekofyear
+            description: ISO week number. 29-31 Dec 2025 fall in week 1.
+          - name: updated_at
+
+      - name: employees
+        description: One row per employee. The CEO has no manager.
+        columns:
+          - name: employeeid
+            description: Employee ID, primary key.
+            data_tests: [unique, not_null]
+          - name: firstname
+            data_tests: [not_null]
+          - name: lastname
+            data_tests: [not_null]
+          - name: email
+            data_tests: [unique, not_null]
+          - name: jobtitle
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['CEO', 'Store Manager', 'Sales Associate']
+          - name: hiredate
+            data_tests: [not_null]
+          - name: managerid
+            description: Employee ID of the manager. Null only for the CEO.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('landing', 'employees')
+                    field: employeeid
+          - name: address
+          - name: city
+          - name: state
+          - name: zipcode
+          - name: updated_at
+
+      - name: suppliers
+        description: One row per supplier.
+        columns:
+          - name: supplierid
+            description: Supplier ID, primary key.
+            data_tests: [unique, not_null]
+          - name: suppliername
+            data_tests: [not_null]
+          - name: contactperson
+          - name: email
+          - name: phone
+          - name: address
+          - name: city
+          - name: state
+          - name: zipcode
+          - name: updated_at
+
+      - name: products
+        description: One row per product.
+        columns:
+          - name: productid
+            description: Product ID, primary key.
+            data_tests: [unique, not_null]
+          - name: name
+            data_tests: [not_null]
+          - name: category
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['Beauty', 'Books', 'Clothing', 'Electronics', 'Foods', 'Home Decor', 'Sports', 'Toys']
+          - name: retailprice
+            description: Selling price.
+            data_tests: [not_null]
+          - name: supplierprice
+            description: Cost price from the supplier.
+            data_tests: [not_null]
+          - name: supplierid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('landing', 'suppliers')
+                    field: supplierid
+          - name: updated_at
+
+      - name: stores
+        description: One row per store.
+        columns:
+          - name: storeid
+            description: Store ID (text), primary key.
+            data_tests: [unique, not_null]
+          - name: storename
+            data_tests: [unique, not_null]
+          - name: address
+          - name: city
+          - name: state
+          - name: zipcode
+          - name: email
+          - name: phone
+          - name: updated_at
+
+      - name: orders
+        description: One row per order. Fact table, loaded incrementally and tracked by a stream.
+        columns:
+          - name: orderid
+            description: Order ID, primary key.
+            data_tests: [unique, not_null]
+          - name: orderdate
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('landing', 'dates')
+                    field: date
+          - name: customerid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('landing', 'customers')
+                    field: customerid
+          - name: employeeid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('landing', 'employees')
+                    field: employeeid
+          - name: storeid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('landing', 'stores')
+                    field: storeid
+          - name: status
+            description: Order status code. The meaning of 01, 02 and 03 still needs confirming.
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['01', '02', '03']
+          - name: updated_at
+            data_tests: [not_null]
+
+      - name: orderitems
+        description: One row per product line within an order. Fact table, loaded incrementally and tracked by a stream.
+        columns:
+          - name: orderid
+            description: Parent order. Together with orderitemid it forms the primary key.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('landing', 'orders')
+                    field: orderid
+          - name: orderitemid
+            description: Line number within the order (1, 2, 3...). Not unique on its own.
+            data_tests: [not_null]
+          - name: productid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('landing', 'products')
+                    field: productid
+          - name: quantity
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                    quote: false
+          - name: unitprice
+            data_tests: [not_null]
+          - name: updated_at
+            data_tests: [not_null]
+
+      - name: change_log
+        description: Permanent record of inserts, updates and deletes on orders and orderitems, written from streams.
+        columns:
+          - name: log_id
+            description: Increasing ID, used as the incremental watermark.
+            data_tests: [unique, not_null]
+          - name: table_name
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['ORDERS', 'ORDERITEMS']
+          - name: action
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['INSERT', 'DELETE']
+          - name: row_key
+            data_tests: [not_null]
