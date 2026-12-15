@@ -1,39 +1,39 @@
 {{
     config(
-        materialized='table'
+        materialized='view'
     )
 }}
 
 WITH active_orders AS (
     SELECT *
-    FROM {{ ref('stg_orders') }}
+    FROM {{ ref('orders') }}
     WHERE IS_DELETED = FALSE
 ),
 
 active_order_items AS (
     SELECT *
-    FROM {{ ref('stg_orderitems') }}
+    FROM {{ ref('orderitems') }}
     WHERE IS_DELETED = FALSE
 ),
 
 customers AS (
-    SELECT * FROM {{ ref('stg_customers') }}
+    SELECT * FROM {{ ref('customers') }}
 ),
 
 products AS (
-    SELECT * FROM {{ ref('stg_products') }}
+    SELECT * FROM {{ ref('products') }}
 ),
 
 stores AS (
-    SELECT * FROM {{ ref('stg_stores') }}
+    SELECT * FROM {{ ref('stores') }}
 ),
 
 employees AS (
-    SELECT * FROM {{ ref('stg_employees') }}
+    SELECT * FROM {{ ref('employees') }}
 ),
 
 dates AS (
-    SELECT * FROM {{ ref('stg_dates') }}
+    SELECT * FROM {{ ref('dates') }}
 )
 
 SELECT
