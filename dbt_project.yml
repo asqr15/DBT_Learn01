@@ -25,8 +25,14 @@ models:
       +materialized: view
       +schema: L3_CURATED
 
+tests:
+  sleekmart_oms:
+    +store_failures: true
+    +schema: audit_test_failures
+
 
 on-run-end:
+  - "{{ log_failed_models_to_dlq(results) }}"
   - >
     {% if execute %}
       UPDATE SLEEKMART_OMS.L1_LANDING.AUDIT_LOG

@@ -1,0 +1,10 @@
+SELECT
+    ORDER_ID,
+    ORDER_ITEM_ID,
+    QUANTITY,
+    UNIT_PRICE,
+    GROSS_REVENUE
+FROM {{ ref('order_sales') }}
+WHERE QUANTITY <= 0
+   OR UNIT_PRICE < 0
+   OR GROSS_REVENUE < 0
