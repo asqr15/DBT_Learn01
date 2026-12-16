@@ -26,7 +26,7 @@ models:
       +schema: L3_CURATED
 
 tests:
-  sleekmart_oms:
+  dbt_learn01:
     +store_failures: true
     +schema: audit_test_failures
 
