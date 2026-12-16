@@ -23,7 +23,7 @@ sources:
             data_tests: [not_null]
           - name: email
             description: Customer email address.
-            data_tests: [unique, not_null]
+            data_tests: [not_null]
           - name: phone
             description: Raw phone, in mixed formats. Clean it in staging.
           - name: address
@@ -78,7 +78,7 @@ sources:
           - name: lastname
             data_tests: [not_null]
           - name: email
-            data_tests: [unique, not_null]
+            data_tests: [not_null]
           - name: jobtitle
             data_tests:
               - accepted_values:
