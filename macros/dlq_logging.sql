@@ -2,14 +2,14 @@
     {% if execute %}
         {# Map dbt model names to their upstream L1_LANDING source tables #}
         {% set model_to_source = {
-            'stg_orders':     'SLEEKMART_OMS.L1_LANDING.ORDERS',
-            'stg_orderitems': 'SLEEKMART_OMS.L1_LANDING.ORDERITEMS',
-            'stg_customers':  'SLEEKMART_OMS.L1_LANDING.CUSTOMERS',
-            'stg_products':   'SLEEKMART_OMS.L1_LANDING.PRODUCTS',
-            'stg_stores':     'SLEEKMART_OMS.L1_LANDING.STORES',
-            'stg_employees':  'SLEEKMART_OMS.L1_LANDING.EMPLOYEES',
-            'stg_suppliers':  'SLEEKMART_OMS.L1_LANDING.SUPPLIERS',
-            'stg_dates':      'SLEEKMART_OMS.L1_LANDING.DATES'
+            'stg_orders':     'L1_LANDING.ORDERS',
+            'stg_orderitems': 'L1_LANDING.ORDERITEMS',
+            'stg_customers':  'L1_LANDING.CUSTOMERS',
+            'stg_products':   'L1_LANDING.PRODUCTS',
+            'stg_stores':     'L1_LANDING.STORES',
+            'stg_employees':  'L1_LANDING.EMPLOYEES',
+            'stg_suppliers':  'L1_LANDING.SUPPLIERS',
+            'stg_dates':      'L1_LANDING.DATES'
         } %}
 
         {% for res in results %}
@@ -25,7 +25,7 @@
                         identifier=res.node.alias
                     ) %}
 
-                    INSERT INTO SLEEKMART_OMS.L1_LANDING.DLQ_RECORDS (
+                    INSERT INTO L1_LANDING.DLQ_RECORDS (
                         RUN_ID,
                         RUN_STARTED_AT,
                         ENVIRONMENT,
